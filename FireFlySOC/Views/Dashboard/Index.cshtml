@@ -1,0 +1,246 @@
+﻿@model FireFlySOC.Models.DashboardViewModel
+
+<div class="page active" id="page-dashboard">
+
+    @if (Model.RiesgosCriticosSinTratamiento > 0)
+    {
+        <div class="alert-banner">
+            <span><i class="fa-solid fa-triangle-exclamation"></i></span>
+            <div>
+                <div>@Model.RiesgosCriticosSinTratamiento riesgos críticos sin tratamiento asignado · Última actualización: @Model.UltimaActualizacion</div>
+                <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px">
+                    @foreach (var r in Model.DetalleRiesgosCriticos)
+                    {
+                        <a asp-controller="Risks" asp-action="Index" style="text-decoration:none">
+                            <span class="tag tag-critical" title="@r.TipoAmenaza">@r.Id — @r.ActivoNombre</span>
+                        </a>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+
+    <div class="metrics-row">
+        <div class="metric-card critical @(Model.PreviewRiesgosCriticos.Any() ? "has-preview" : "")">
+            <div class="metric-label">Riesgos Críticos</div>
+            <div class="metric-value">@Model.TotalRiesgosCriticos</div>
+            @if (Model.PreviewRiesgosCriticos.Any())
+            {
+                <div class="metric-hint">ⓘ pasa el mouse para ver el detalle</div>
+                <div class="metric-preview">
+                    <div class="metric-preview-title">Riesgos con nivel ≥ 20</div>
+                    @foreach (var item in Model.PreviewRiesgosCriticos)
+                    {
+                        <div class="metric-preview-item">
+                            <span class="metric-preview-item-name">@item.Titulo</span>
+                            <span class="metric-preview-item-sub">@item.Subtitulo</span>
+                        </div>
+                    }
+                    @if (Model.TotalRiesgosCriticos > Model.PreviewRiesgosCriticos.Count)
+                    {
+                        <div class="metric-preview-more">+ @(Model.TotalRiesgosCriticos - Model.PreviewRiesgosCriticos.Count) más — ver módulo de Riesgos</div>
+                    }
+                </div>
+            }
+        </div>
+        <div class="metric-card high @(Model.PreviewActivos.Any() ? "has-preview" : "")">
+            <div class="metric-label">Activos Registrados</div>
+            <div class="metric-value">@Model.TotalActivos</div>
+            @if (Model.PreviewActivos.Any())
+            {
+                <div class="metric-hint">ⓘ pasa el mouse para ver el detalle</div>
+                <div class="metric-preview">
+                    <div class="metric-preview-title">Desglose por categoría</div>
+                    @foreach (var item in Model.PreviewActivos)
+                    {
+                        <div class="metric-preview-item">
+                            <span class="metric-preview-item-name">@item.Titulo</span>
+                            <span class="metric-preview-item-sub">@item.Subtitulo</span>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+        <div class="metric-card medium @(Model.PreviewControlesActivos.Any() ? "has-preview" : "")">
+            <div class="metric-label">Controles Activos</div>
+            <div class="metric-value">@Model.TotalControlesActivos</div>
+            @if (Model.ControlesPendientesResumen.Any())
+            {
+                <div style="font-size:9px;color:var(--text-muted);margin-top:4px;cursor:help"
+                     title="@string.Join(" · ", Model.ControlesPendientesResumen)">
+                    ⓘ @Model.ControlesPendientesResumen.Count pendiente(s) — pasa el mouse para ver cuáles
+                </div>
+            }
+            @if (Model.PreviewControlesActivos.Any())
+            {
+                <div class="metric-preview">
+                    <div class="metric-preview-title">Implementados / En curso</div>
+                    @foreach (var item in Model.PreviewControlesActivos)
+                    {
+                        <div class="metric-preview-item">
+                            <span class="metric-preview-item-name">@item.Titulo</span>
+                            <span class="metric-preview-item-sub">@item.Subtitulo</span>
+                        </div>
+                    }
+                    @if (Model.TotalControlesActivos > Model.PreviewControlesActivos.Count)
+                    {
+                        <div class="metric-preview-more">+ @(Model.TotalControlesActivos - Model.PreviewControlesActivos.Count) más — ver módulo de Controles</div>
+                    }
+                </div>
+            }
+        </div>
+        <div class="metric-card ok @(Model.PreviewResidual.Any() ? "has-preview" : "")">
+            <div class="metric-label">Riesgo Residual Prom.</div>
+            <div class="metric-value">@Model.RiesgoResidualPromedio</div>
+            @if (Model.PreviewResidual.Any())
+            {
+                <div class="metric-hint">ⓘ pasa el mouse para ver el detalle</div>
+                <div class="metric-preview">
+                    <div class="metric-preview-title">Mayor aporte al residual</div>
+                    @foreach (var item in Model.PreviewResidual)
+                    {
+                        <div class="metric-preview-item">
+                            <span class="metric-preview-item-name">@item.Titulo</span>
+                            <span class="metric-preview-item-sub">@item.Subtitulo</span>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="card" style="margin-bottom: 16px;">
+        <div class="card-header">
+            <div class="card-title">Matriz de Riesgo ISO 27005 (Heatmap)</div>
+        </div>
+        <div class="card-body" style="display: flex; justify-content: center; padding: 20px;">
+            @{
+                var riesgosMatriz = (List<FireFlySOC.Models.RiskItem>)ViewBag.RiesgosMatriz;
+
+
+                var celdas = riesgosMatriz
+                    .GroupBy(r => new { r.Probabilidad, r.Impacto })
+                    .ToDictionary(g => g.Key, g => g.ToList());
+
+                (double dx, double dy)[] offsets = { (0, 0), (-6, 6), (6, -6), (-6, -6), (6, 6) };
+            }
+            <div class="heatmap-container">
+                <div class="hm-body">
+                    <div class="hm-yaxis-label">Impacto</div>
+                    <div class="hm-yaxis-ticks">
+                        <span>Muy Alta</span><span>Alta</span><span>Media</span><span>Baja</span><span>Muy Baja</span>
+                    </div>
+                    <div class="grid-5x5">
+                        @for (int impacto = 5; impacto >= 1; impacto--)
+                        {
+                            for (int prob = 1; prob <= 5; prob++)
+                            {
+                                int score = prob * impacto;
+                                string zoneClass = score >= 20 ? "critical" : score >= 10 ? "high" : score >= 5 ? "medium" : "low";
+                                <div class="zone @zoneClass" title="Probabilidad @prob × Impacto @impacto = @score"></div>
+                            }
+                        }
+
+                        @foreach (var celda in celdas)
+                        {
+                            for (int i = 0; i < celda.Value.Count; i++)
+                            {
+                                var riesgo = celda.Value[i];
+                                var (dx, dy) = offsets[i % offsets.Length];
+                                <div class="risk-dot"
+                                     style="left:calc(@((celda.Key.Probabilidad - 1) * 20 + 10)% + @(dx.ToString(System.Globalization.CultureInfo.InvariantCulture))px); bottom:calc(@((celda.Key.Impacto - 1) * 20 + 10)% + @(dy.ToString(System.Globalization.CultureInfo.InvariantCulture))px); background:@riesgo.Color;"
+                                     title="@riesgo.Nombre — Probabilidad @celda.Key.Probabilidad × Impacto @celda.Key.Impacto">
+                                </div>
+                            }
+                        }
+                    </div>
+                </div>
+                <div class="hm-xaxis-wrap">
+                    <div class="axis-labels">
+                        <span>Muy Baja</span><span>Baja</span><span>Media</span><span>Alta</span><span>Muy Alta</span>
+                    </div>
+                    <div class="hm-xaxis-label">Probabilidad</div>
+                </div>
+                <div class="hm-legend">
+                    <span><i style="background:#22C55E"></i> Bajo (&lt;5)</span>
+                    <span><i style="background:#F59E0B"></i> Medio (5–9)</span>
+                    <span><i style="background:#F97316"></i> Alto (10–19)</span>
+                    <span><i style="background:#EF4444"></i> Crítico (≥20)</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="grid-2">
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title">Activos por Categoría</div>
+            </div>
+            <div class="card-body">
+                @{
+                    double total = Model.TotalActivos == 0 ? 1 : Model.TotalActivos; 
+                    double pctInfo = (Model.ActivosInfo / total) * 220;
+                    double pctTec = (Model.ActivosTec / total) * 220;
+                    double pctHum = (Model.ActivosHum / total) * 220;
+                    double pctFis = (Model.ActivosFis / total) * 220;
+
+                    double offTec = -pctInfo;
+                    double offHum = offTec - pctTec;
+                    double offFis = offHum - pctHum;
+                }
+                <div class="donut-wrap">
+                    <svg width="90" height="90" viewBox="0 0 90 90">
+                        <circle cx="45" cy="45" r="35" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="12" />
+                        @if (Model.TotalActivos > 0)
+                        {
+                            <circle cx="45" cy="45" r="35" fill="none" stroke="#E8E8E8" stroke-width="12" stroke-dasharray="@pctInfo 220" stroke-dashoffset="0" stroke-linecap="round" />
+                            <circle cx="45" cy="45" r="35" fill="none" stroke="#F59E0B" stroke-width="12" stroke-dasharray="@pctTec 220" stroke-dashoffset="@offTec" stroke-linecap="round" />
+                            <circle cx="45" cy="45" r="35" fill="none" stroke="#EF4444" stroke-width="12" stroke-dasharray="@pctHum 220" stroke-dashoffset="@offHum" stroke-linecap="round" />
+                            <circle cx="45" cy="45" r="35" fill="none" stroke="#8B68C8" stroke-width="12" stroke-dasharray="@pctFis 220" stroke-dashoffset="@offFis" stroke-linecap="round" />
+                        }
+                        <text x="45" y="48" text-anchor="middle" fill="var(--text-primary)" font-size="14" font-weight="600" font-family="Space Grotesk">@Model.TotalActivos</text>
+                    </svg>
+                    <div class="donut-legend">
+                        <div class="legend-item"><div class="legend-dot" style="background:#E8E8E8"></div><span style="color:var(--text-secondary)">Información/Serv</span><span class="legend-pct">@(Math.Round((Model.ActivosInfo / total) * 100))%</span></div>
+                        <div class="legend-item"><div class="legend-dot" style="background:#F59E0B"></div><span style="color:var(--text-secondary)">Tecnológicos</span><span class="legend-pct">@(Math.Round((Model.ActivosTec / total) * 100))%</span></div>
+                        <div class="legend-item"><div class="legend-dot" style="background:#EF4444"></div><span style="color:var(--text-secondary)">Humanos</span><span class="legend-pct">@(Math.Round((Model.ActivosHum / total) * 100))%</span></div>
+                        <div class="legend-item"><div class="legend-dot" style="background:#8B68C8"></div><span style="color:var(--text-secondary)">Físicos</span><span class="legend-pct">@(Math.Round((Model.ActivosFis / total) * 100))%</span></div>
+                    </div>
+                </div>
+
+                <div style="margin-top:14px">
+                    @{
+                        double barC = (Model.PromedioC / 5) * 100;
+                        double barI = (Model.PromedioI / 5) * 100;
+                        double barD = (Model.PromedioD / 5) * 100;
+                    }
+                    <div class="cia-row"><span class="cia-label" style="font-size:9px">Confidencialidad</span><div class="cia-bar-bg"><div class="cia-bar" style="width:@barC%;background:var(--risk-high)"></div></div><span class="cia-val">@Math.Round(Model.PromedioC, 1)</span></div>
+                    <div class="cia-row"><span class="cia-label" style="font-size:9px">Integridad</span><div class="cia-bar-bg"><div class="cia-bar" style="width:@barI%;background:var(--risk-medium)"></div></div><span class="cia-val">@Math.Round(Model.PromedioI, 1)</span></div>
+                    <div class="cia-row"><span class="cia-label" style="font-size:9px">Disponibilidad</span><div class="cia-bar-bg"><div class="cia-bar" style="width:@barD%;background:var(--risk-critical)"></div></div><span class="cia-val">@Math.Round(Model.PromedioD, 1)</span></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title">Actividad Reciente y Alertas</div>
+            </div>
+            <div class="card-body" style="padding:12px 16px">
+                <div class="timeline">
+                    @if (!Model.ActividadesRecientes.Any())
+                    {
+                        <div style="color:var(--text-muted); font-size: 11px;">Aún no hay actividad registrada. Genera una observación en el panel de comunicaciones.</div>
+                    }
+                    @foreach (var actividad in Model.ActividadesRecientes)
+                    {
+                        <div class="tl-item">
+                            <div class="tl-dot @actividad.Gravedad"></div>
+                            <div class="tl-date">@actividad.Fecha</div>
+                            <div class="tl-text">@Html.Raw(actividad.Mensaje)</div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

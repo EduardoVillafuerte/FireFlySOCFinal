@@ -1,0 +1,417 @@
+﻿@model FireFlySOC.Models.ResidualViewModel
+
+<div class="page active" id="page-residual">
+    <div class="section-head">
+        <div class="section-title">Cálculo de Riesgo Residual</div>
+    </div>
+
+    <!-- ============================================================= -->
+    <!-- Botón flotante de ayuda: abre la explicación del cálculo del   -->
+    <!-- riesgo residual en una ventana flotante, en vez de ocupar      -->
+    <!-- espacio fijo en la pantalla.                                  -->
+    <!-- ============================================================= -->
+    <button type="button" class="help-fab" onclick="abrirAyudaResidual()" title="¿Necesitas ayuda?">
+        <span class="help-fab-icon">❓</span>
+        <span class="help-fab-text">¿Necesitas ayuda?</span>
+    </button>
+
+    <div id="ayudaResidualOverlay" class="help-overlay" onclick="cerrarAyudaResidualSiFondo(event)">
+        <div class="help-modal">
+            <div class="help-modal-header">
+                <div class="card-title">📐 ¿Cómo se calcula el Riesgo Residual?</div>
+                <button type="button" class="help-modal-close" onclick="cerrarAyudaResidual()" aria-label="Cerrar">✕</button>
+            </div>
+            <div class="help-modal-body" style="font-size:13px;line-height:1.7">
+                <p>
+                    El <strong>riesgo residual</strong> es lo que queda de un riesgo <em>después</em> de aplicar
+                    sus controles. Nunca desaparece del todo — la idea de ISO/IEC 27005 no es "eliminar" el
+                    riesgo, sino reducirlo hasta un nivel aceptable (el <strong>umbral de aceptación</strong>
+                    configurado en Configuración).
+                </p>
+
+                <div style="background:rgba(255,46,67,0.06);border:1px solid var(--accent-border);border-radius:8px;padding:12px;margin-top:8px">
+                    <strong>Fórmula que usa la plataforma:</strong><br />
+                    <div style="font-family:'Space Grotesk',monospace;font-size:14px;margin:8px 0;color:var(--text-primary)">
+                        Riesgo Residual = Riesgo Inherente × Factor de Reducción
+                    </div>
+                    <ul style="margin:6px 0 0;padding-left:18px">
+                        <li><strong>Riesgo Inherente</strong> es el nivel original del riesgo: <code>Probabilidad × Impacto</code> (el mismo valor que ves en el módulo de Riesgos), sin considerar todavía ningún control.</li>
+                        <li><strong>Factor de Reducción</strong> se calcula recorriendo <em>todos</em> los controles asignados a ese riesgo puntual, y va de 0 a 1 — mientras más bajo, mayor la reducción.</li>
+                    </ul>
+                </div>
+
+                <div style="margin-top:14px">
+                    <strong>¿Cómo aporta cada control al factor?</strong>
+                    <div style="overflow-x:auto;margin-top:8px">
+                        <table class="data-table">
+                            <thead>
+                                <tr><th>Estado del control</th><th>Multiplica el factor por</th><th>Efecto</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><span class="tag tag-low">Implementado</span></td>
+                                    <td style="font-family:'Space Grotesk';font-weight:600">× 0.5</td>
+                                    <td style="color:var(--text-secondary)">Reduce el riesgo a la mitad</td>
+                                </tr>
+                                <tr>
+                                    <td><span class="tag tag-high">En curso</span></td>
+                                    <td style="font-family:'Space Grotesk';font-weight:600">× 0.8</td>
+                                    <td style="color:var(--text-secondary)">Reduce el riesgo un 20%</td>
+                                </tr>
+                                <tr>
+                                    <td><span class="tag tag-critical">Pendiente</span></td>
+                                    <td style="font-family:'Space Grotesk';font-weight:600">× 1.0</td>
+                                    <td style="color:var(--text-secondary)">Todavía no reduce nada</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div style="font-size:11px;color:var(--text-muted);margin-top:8px;line-height:1.6">
+                        Cuando un riesgo tiene <strong>varios controles</strong>, sus factores se <strong>multiplican entre sí</strong>
+                        (no se suman) — así que combinar controles reduce el riesgo de forma compuesta.
+                        Por ejemplo, 2 controles <em>Implementados</em> sobre el mismo riesgo dan
+                        <code>0.5 × 0.5 = 0.25</code> (−75%), no −100%.
+                        El resultado se redondea y <strong>nunca baja de 1</strong>: el riesgo residual jamás llega a 0.
+                    </div>
+                </div>
+
+                <div style="margin-top:14px;background:rgba(34,197,94,0.06);border:1px solid rgba(34,197,94,0.2);border-radius:8px;padding:12px">
+                    <strong>Ejemplo:</strong>
+                    <div style="margin-top:6px;color:var(--text-secondary)">
+                        Un riesgo con Probabilidad 4 × Impacto 5 = <strong>20 (Inherente, Crítico)</strong>,
+                        con un control <em>Implementado</em> y otro <em>En curso</em>:
+                    </div>
+                    <div style="font-family:'Space Grotesk',monospace;font-size:12px;margin-top:6px;color:var(--text-primary)">
+                        factor = 0.5 × 0.8 = 0.4 &nbsp;→&nbsp; residual = round(20 × 0.4) = <strong>8 (Medio)</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        /* Botón flotante de ayuda */
+        .help-fab {
+            position: fixed;
+            right: 28px;
+            bottom: 28px;
+            z-index: 2000;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--accent);
+            color: #fff;
+            border: none;
+            border-radius: 999px;
+            padding: 12px 18px;
+            font-family: 'Inter', sans-serif;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 6px 20px rgba(255,46,67,0.35);
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .help-fab:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(255,46,67,0.45);
+        }
+
+        .help-fab-icon {
+            font-size: 15px;
+        }
+
+        /* Fondo oscuro detrás del modal */
+        .help-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(10,10,11,0.72);
+            z-index: 2500;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+        }
+
+        .help-overlay.open {
+            display: flex;
+        }
+
+        /* Ventana flotante */
+        .help-modal {
+            width: 100%;
+            max-width: 620px;
+            max-height: 85vh;
+            overflow-y: auto;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+            animation: helpModalIn 0.18s ease-out;
+        }
+
+        @@keyframes helpModalIn {
+            from { opacity: 0; transform: translateY(12px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .help-modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            background: var(--bg-card);
+        }
+
+        .help-modal-close {
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 16px;
+            cursor: pointer;
+            line-height: 1;
+            padding: 4px 8px;
+            border-radius: 6px;
+        }
+
+        .help-modal-close:hover {
+            color: var(--text-primary);
+            background: rgba(255,255,255,0.06);
+        }
+
+        .help-modal-body {
+            padding: 18px 20px 22px;
+        }
+
+        @@media (max-width: 480px) {
+            .help-fab-text {
+                display: none;
+            }
+
+            .help-fab {
+                padding: 12px 14px;
+            }
+        }
+    </style>
+
+    <script>
+        function abrirAyudaResidual() {
+            document.getElementById('ayudaResidualOverlay').classList.add('open');
+            document.addEventListener('keydown', cerrarAyudaResidualConEsc);
+        }
+
+        function cerrarAyudaResidual() {
+            document.getElementById('ayudaResidualOverlay').classList.remove('open');
+            document.removeEventListener('keydown', cerrarAyudaResidualConEsc);
+        }
+
+        function cerrarAyudaResidualSiFondo(evento) {
+            if (evento.target.id === 'ayudaResidualOverlay') {
+                cerrarAyudaResidual();
+            }
+        }
+
+        function cerrarAyudaResidualConEsc(evento) {
+            if (evento.key === 'Escape') {
+                cerrarAyudaResidual();
+            }
+        }
+    </script>
+
+    @{
+        int riesgosSobreUmbral = Model.Detalles.Count(d => d.ExcedeMeta);
+    }
+    @if (riesgosSobreUmbral > 0)
+    {
+        <div class="alert-banner warn">
+            <span>⚠</span> @riesgosSobreUmbral riesgo(s) aún superan su umbral de aceptación residual. Requieren revisión.
+        </div>
+    }
+
+    <div class="grid-2">
+        <div class="card">
+            <div class="card-header"><div class="card-title">📊 Riesgo Inherente vs Residual</div></div>
+            <div class="card-body">
+
+                @foreach (var item in Model.Detalles)
+                {
+                    string colorResidual = item.ExcedeMeta ? "var(--risk-high)" : "var(--risk-low)";
+                    string statusMeta = item.ExcedeMeta ? "⚠ Excede" : "✓ OK";
+                    string colorMetaCss = item.ExcedeMeta ? "var(--risk-critical)" : "var(--risk-low)";
+                    string bgBar = item.ExcedeMeta ? "var(--risk-medium)" : "var(--risk-low)";
+
+                    <div style="margin-bottom:16px; @(item != Model.Detalles.First() ? "border-top:1px solid var(--border);padding-top:14px" : "")">
+                        <div style="font-size:10px;color:var(--text-muted);margin-bottom:8px;text-transform:uppercase;letter-spacing:0.07em">@item.Id — @item.Nombre</div>
+
+                        <div class="residual-compare">
+                            <div class="res-block">
+                                <div class="res-label">Inherente</div>
+                                <div class="res-value" style="color:var(--risk-critical)">@item.RiesgoInherente</div>
+                                <div style="font-size:9px;font-weight:600;color:var(--risk-critical);margin-top:2px">@item.NivelInherenteTexto</div>
+                            </div>
+                            <div class="res-arrow">→</div>
+                            <div class="res-block">
+                                <div class="res-label">Residual</div>
+                                <div class="res-value" style="color:@colorResidual">@item.RiesgoResidual</div>
+                                <div style="font-size:9px;font-weight:600;color:@colorResidual;margin-top:2px">@item.NivelResidualTexto</div>
+                            </div>
+                            <div class="res-arrow">→</div>
+                            <div class="res-block">
+                                <div class="res-label">Meta</div>
+                                <div class="res-value" style="color:var(--risk-medium)">≤ @item.Meta</div>
+                                <div style="font-size:9px;color:@colorMetaCss;margin-top:2px">@statusMeta</div>
+                            </div>
+                        </div>
+
+                        @if (item.CambioDeNivel)
+                        {
+                            <div style="font-size:10px;color:var(--risk-low);margin-top:6px">
+                                ✓ Evolución: pasó de <strong>@item.NivelInherenteTexto</strong> a <strong>@item.NivelResidualTexto</strong> tras aplicar los controles.
+                            </div>
+                        }
+                        else
+                        {
+                            <div style="font-size:10px;color:var(--text-muted);margin-top:6px">
+                                Sin cambio de nivel todavía: sigue en <strong>@item.NivelResidualTexto</strong>. Revisa si los controles asociados ya están "Implementado".
+                            </div>
+                        }
+
+                        <div class="score-gauge" style="margin-top:8px">
+                            <span style="font-size:9px;color:var(--text-muted);width:60px">Reducción</span>
+                            <div class="gauge-bar"><div class="gauge-fill" style="width:@item.PorcentajeReduccion%;background:@bgBar"></div></div>
+                            <span style="font-size:9px;color:var(--text-secondary);width:30px">@item.PorcentajeReduccion%</span>
+                        </div>
+                    </div>
+                }
+
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header"><div class="card-title">◑ Resumen Global Residual</div></div>
+            <div class="card-body">
+                <div style="text-align:center;padding:10px 0 16px">
+                    <div style="font-size:12px;color:var(--text-muted);margin-bottom:6px">Promedio riesgo residual</div>
+                    <div style="font-family:'Space Grotesk';font-size:48px;font-weight:600;color:var(--risk-medium);line-height:1">@Model.PromedioResidual</div>
+                    <div style="font-size:11px;color:var(--risk-low);margin-top:4px">✓ Meta global ≤ 4.0 alcanzada</div>
+                </div>
+
+                <div style="margin-top:8px">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+                        <span style="font-size:11px;color:var(--text-secondary)">Riesgos bajo umbral</span>
+                        <span style="font-family:'Space Grotesk';font-size:13px;font-weight:600;color:var(--risk-low)">@Model.RiesgosBajoUmbral/@Model.TotalRiesgos</span>
+                    </div>
+                    @{
+                        int pctUmbral = (int)Math.Round((double)Model.RiesgosBajoUmbral / Model.TotalRiesgos * 100);
+                    }
+                    <div class="gauge-bar" style="height:8px"><div class="gauge-fill" style="width:@pctUmbral%;background:var(--risk-low)"></div></div>
+
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;margin-bottom:6px">
+                        <span style="font-size:11px;color:var(--text-secondary)">Efectividad controles</span>
+                        <span style="font-family:'Space Grotesk';font-size:13px;font-weight:600;color:var(--accent)">@Model.EfectividadGlobal%</span>
+                    </div>
+                    <div class="gauge-bar" style="height:8px"><div class="gauge-fill" style="width:@Model.EfectividadGlobal%;background:var(--accent)"></div></div>
+                </div>
+
+                @{
+                    var pendientesRevision = Model.Detalles.Where(d => d.ExcedeMeta).Select(d => d.Id).ToList();
+                }
+                @if (pendientesRevision.Any())
+                {
+                    <div style="margin-top:16px;padding:10px;background:rgba(239,68,68,0.1);border-radius:8px;border:1px solid rgba(239,68,68,0.2)">
+                        <div style="font-size:10px;font-weight:600;color:#F87171;margin-bottom:6px">⚠ Riesgos pendientes de revisión</div>
+                        <div style="font-size:11px;color:var(--text-secondary)">@string.Join(" · ", pendientesRevision) → Requieren controles adicionales</div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================= -->
+    <!-- Punto B: Histórico real del riesgo residual                   -->
+    <!-- Antes esta pantalla solo mostraba la foto de HOY (inherente   -->
+    <!-- vs residual actual, recalculado en cada visita). Ahora, cada  -->
+    <!-- vez que se registra un riesgo, se le asigna un control nuevo, -->
+    <!-- o cambia el estado de un control, queda un punto grabado en   -->
+    <!-- ResidualSnapshots. Esta sección reconstruye esa evolución.    -->
+    <!-- ============================================================= -->
+    <div class="card" style="margin-top:16px">
+        <div class="card-header">
+            <div class="card-title">🕒 Histórico Real del Riesgo Residual — Evolución en el Tiempo</div>
+        </div>
+        <div class="card-body">
+            <div style="background:rgba(16,185,129,0.06);border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:14px;font-size:11px;color:var(--text-secondary);line-height:1.5">
+                Cada fila del histórico es un punto en el tiempo (grabado en <code>ResidualSnapshots</code>) que se crea automáticamente al <strong>registrar el riesgo</strong>, al <strong>asignar un control</strong> y al <strong>cambiar el estado de un control</strong> en Tratamiento. El riesgo inherente (punto de partida) no cambia; el residual va bajando a medida que los controles avanzan de "Pendiente" a "Implementado".
+            </div>
+
+            @if (!Model.Historial.Any())
+            {
+                <div style="text-align:center;color:var(--text-muted);font-size:12px;padding:20px;">
+                    Todavía no hay puntos en el histórico. Se generan automáticamente al registrar riesgos y controles, o al cambiar el estado de un control en la pantalla de Tratamiento.
+                </div>
+            }
+
+            @foreach (var grupo in Model.Historial)
+            {
+                <div style="margin-bottom:20px; @(grupo != Model.Historial.First() ? "border-top:1px solid var(--border);padding-top:16px" : "")">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+                        <div style="font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.07em">@grupo.RiskId — @grupo.Nombre</div>
+                        @if (grupo.TieneEvolucion)
+                        {
+                            <span class="tag tag-low" style="font-weight:700">↓ @grupo.PorcentajeReduccionTotal% desde el registro</span>
+                        }
+                        else
+                        {
+                            <span class="tag tag-critical" style="font-weight:600">Sin evolución todavía</span>
+                        }
+                    </div>
+
+                    <!-- Línea de tiempo horizontal: un punto por snapshot -->
+                    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:10px">
+                        @foreach (var punto in grupo.Puntos)
+                        {
+                            string colorPunto = punto.RiesgoResidual >= 20 ? "var(--risk-critical)"
+                                : punto.RiesgoResidual >= 10 ? "var(--risk-high)"
+                                : punto.RiesgoResidual >= 5 ? "var(--risk-medium)"
+                                : "var(--risk-low)";
+
+                            <div style="text-align:center;min-width:64px">
+                                <div style="font-family:'Space Grotesk';font-size:16px;font-weight:700;color:@colorPunto">@punto.RiesgoResidual</div>
+                                <div style="font-size:8px;color:@colorPunto;font-weight:600">@punto.NivelTexto</div>
+                                <div style="font-size:8px;color:var(--text-muted);margin-top:2px">@punto.Fecha.ToString("dd/MM HH:mm")</div>
+                            </div>
+                            @if (punto != grupo.Puntos.Last())
+                            {
+                                <div class="res-arrow" style="font-size:14px">→</div>
+                            }
+                        }
+                    </div>
+
+                    <!-- Detalle tabular del histórico (fecha, evento, nivel) -->
+                    <div style="overflow-x:auto">
+                        <table class="data-table">
+                            <thead>
+                                <tr><th>Fecha</th><th>Evento</th><th>Inherente</th><th>Residual</th><th>Nivel</th></tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var punto in grupo.Puntos)
+                                {
+                                    <tr>
+                                        <td style="color:var(--text-muted);font-size:11px">@punto.Fecha.ToString("dd/MM/yyyy HH:mm")</td>
+                                        <td style="font-size:11px">@punto.Motivo</td>
+                                        <td style="font-weight:600">@punto.RiesgoInherente</td>
+                                        <td style="font-weight:600">@punto.RiesgoResidual</td>
+                                        <td>@punto.NivelTexto</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>

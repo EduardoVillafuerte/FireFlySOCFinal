@@ -1,0 +1,250 @@
+﻿@model IEnumerable<FireFlySOC.Models.Asset>
+
+@{
+    var nuevoActivo = new FireFlySOC.Models.Asset();
+}
+
+<div class="page active" id="page-assets">
+    <div class="section-head">
+        <div class="section-title">Registro y Clasificación de Activos (ISO/IEC 27005)</div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+        <div class="card-header">
+            <div class="card-title">✦ Registrar Nuevo Activo en Base de Datos</div>
+            <span class="tag tag-info">Formulario</span>
+        </div>
+        <div class="card-body">
+            <form asp-controller="Assets" asp-action="Create" method="post">
+                <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr 1fr;gap:12px">
+                    <div class="form-row">
+                        <label class="form-label">Empresa</label>
+                        <select name="EmpresaId" class="form-select" required>
+                            <option value="">-- Seleccione una empresa --</option>
+                            @foreach (var empresa in (List<FireFlySOC.Models.Empresa>)ViewBag.EmpresasDisponibles)
+                            {
+                                <option value="@empresa.Id">@empresa.Id — @empresa.Nombre</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="form-row">
+                        <label class="form-label">Nombre del Activo</label>
+                        <input name="Nombre" value="@nuevoActivo.Nombre" class="form-input" placeholder="ej. Servidor BD Principal" type="text" required />
+                    </div>
+                    <div class="form-row">
+                        <label class="form-label">Tipo / Categoría</label>
+                        <select name="Tipo" class="form-select">
+                            <option value="Información">Información</option>
+                            <option value="Tecnológico">Tecnológico</option>
+                            <option value="Humano">Humano</option>
+                            <option value="Físico">Físico</option>
+                            <option value="Servicio">Servicio</option>
+                        </select>
+                    </div>
+                    <div class="form-row">
+                        <label class="form-label">Propietario (dueño del activo)</label>
+                        <input name="Propietario" value="@nuevoActivo.Propietario" class="form-input" placeholder="ej. Gerencia Financiera" type="text" required />
+                    </div>
+                    <div class="form-row">
+                        <label class="form-label">Responsable (custodio operativo)</label>
+                        <input name="Responsable" value="@nuevoActivo.Responsable" class="form-input" placeholder="ej. Admin. de Base de Datos" type="text" required />
+                    </div>
+                </div>
+
+                <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:12px;margin-top:4px">
+                    <div class="form-row">
+                        <label class="form-label">Confidencialidad</label>
+                        <select name="Confidencialidad" id="selectC" class="form-select" onchange="calcularValorCIA()">
+                            <option value="1">1 — Muy Bajo</option>
+                            <option value="2">2 — Bajo</option>
+                            <option value="3" selected>3 — Medio</option>
+                            <option value="4">4 — Alto</option>
+                            <option value="5">5 — Crítico</option>
+                        </select>
+                    </div>
+                    <div class="form-row">
+                        <label class="form-label">Integridad</label>
+                        <select name="Integridad" id="selectI" class="form-select" onchange="calcularValorCIA()">
+                            <option value="1">1 — Muy Bajo</option>
+                            <option value="2">2 — Bajo</option>
+                            <option value="3" selected>3 — Medio</option>
+                            <option value="4">4 — Alto</option>
+                            <option value="5">5 — Crítico</option>
+                        </select>
+                    </div>
+                    <div class="form-row">
+                        <label class="form-label">Disponibilidad</label>
+                        <select name="Disponibilidad" id="selectD" class="form-select" onchange="calcularValorCIA()">
+                            <option value="1">1 — Muy Bajo</option>
+                            <option value="2">2 — Bajo</option>
+                            <option value="3" selected>3 — Medio</option>
+                            <option value="4">4 — Alto</option>
+                            <option value="5">5 — Crítico</option>
+                        </select>
+                    </div>
+                    <div class="form-row">
+                        <label class="form-label">Valor calculado (CIA)</label>
+                        <input id="inputCalculadoCIA" class="form-input" value="9 / 15 — Medio" style="color:var(--accent); font-weight: 600;" readonly />
+                    </div>
+                </div>
+
+                <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px">
+                    <button type="reset" class="btn btn-ghost" onclick="setTimeout(calcularValorCIA, 50)">Limpiar</button>
+                    <button type="submit" class="btn btn-primary">Guardar Activo</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">⬡ Inventario de Activos Reales (@Model.Count())</div>
+            <div style="display:flex;align-items:center;gap:6px">
+                <label style="font-size:10px;color:var(--text-muted)">Filtrar por criticidad</label>
+                <select id="filtroCriticidadActivos" class="form-select" style="width:auto;padding:4px 8px;font-size:11px" onchange="filtrarActivosPorCriticidad(this.value)">
+                    <option value="">Todos</option>
+                    <option value="Crítico">Crítico</option>
+                    <option value="Alto">Alto</option>
+                    <option value="Medio">Medio</option>
+                    <option value="Bajo">Bajo</option>
+                </select>
+            </div>
+        </div>
+        <div style="overflow-x:auto">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Empresa</th>
+                        <th>Activo</th>
+                        <th>Tipo</th>
+                        <th>Propietario</th>
+                        <th>Responsable</th>
+                        <th>C</th>
+                        <th>I</th>
+                        <th>D</th>
+                        <th>Valor CIA</th>
+                        <th>Criticidad</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Any())
+                    {
+                        <tr>
+                            <td colspan="12" style="text-align:center; color:var(--text-muted); padding: 20px;">No hay activos registrados en la base de datos. ¡Registra el primero arriba!</td>
+                        </tr>
+                    }
+                    @{
+                        var riesgosPorActivo = (Dictionary<string, List<FireFlySOC.Models.Risk>>)ViewBag.RiesgosPorActivo;
+                    }
+                    @foreach (var asset in Model)
+                    {
+                        string tipoClase = asset.Tipo switch
+                        {
+                            "Tecnológico" => "background:rgba(245,158,11,0.15);color:#FCD34D",
+                            "Humano" => "background:rgba(239,68,68,0.15);color:#F87171",
+                            "Físico" => "background:rgba(139,104,200,0.2);color:#C4B5FD",
+                            "Servicio" => "background:rgba(245,158,11,0.15);color:#FCD34D",
+                            _ => ""
+                        };
+
+                        string criticidadClase = asset.Criticidad switch
+                        {
+                            "Crítico" => "tag-critical",
+                            "Alto" => "tag-high",
+                            "Medio" => "tag-medium",
+                            _ => "tag-low"
+                        };
+
+                        var riesgosDelActivo = riesgosPorActivo.ContainsKey(asset.Id) ? riesgosPorActivo[asset.Id] : new List<FireFlySOC.Models.Risk>();
+
+                        <tr class="asset-row-group" data-criticidad="@asset.Criticidad">
+                            <td style="color:var(--text-muted)">@asset.Id</td>
+                            <td><span class="tag tag-gray">@asset.EmpresaNombre</span></td>
+                            <td style="font-weight:500">@asset.Nombre</td>
+                            <td><span class="tag tag-info" style="@tipoClase">@asset.Tipo</span></td>
+                            <td style="color:var(--text-secondary)">@asset.Propietario</td>
+                            <td style="color:var(--text-secondary)">@asset.Responsable</td>
+                            <td style="font-weight:600">@asset.Confidencialidad</td>
+                            <td style="font-weight:600">@asset.Integridad</td>
+                            <td style="font-weight:600">@asset.Disponibilidad</td>
+                            <td>
+                                <span style="font-family:'Space Grotesk';font-size:13px;font-weight:600;color:var(--accent)">@asset.ValorCia</span>
+                                <span style="font-size:9px;color:var(--text-muted)">/15</span>
+                            </td>
+                            <td><span class="tag @criticidadClase">@asset.Criticidad</span></td>
+                            <td><span class="tag tag-gray" style="cursor:pointer">✏ Editar</span></td>
+                        </tr>
+                        <tr class="asset-row-group" data-criticidad="@asset.Criticidad">
+                            <td></td>
+                            <td colspan="11" style="padding:4px 8px 12px 8px;border-top:none">
+                                @if (!riesgosDelActivo.Any())
+                                {
+                                    <span style="font-size:11px;color:var(--text-muted)">Sin riesgos registrados para este activo.</span>
+                                }
+                                else
+                                {
+                                    <div style="font-size:11px;color:var(--text-muted);margin-bottom:4px">⚠ Riesgos registrados (@riesgosDelActivo.Count):</div>
+                                    <div style="display:flex;flex-direction:column;gap:4px">
+                                        @foreach (var riesgo in riesgosDelActivo)
+                                        {
+                                            string tagRiesgo = riesgo.Criticidad switch
+                                            {
+                                                "Crítico" => "tag-critical",
+                                                "Alto" => "tag-high",
+                                                "Medio" => "tag-medium",
+                                                _ => "tag-low"
+                                            };
+                                            <div style="font-size:11px">
+                                                <span class="tag @tagRiesgo" style="margin-right:6px">@riesgo.Criticidad</span>
+                                                <strong>@riesgo.DescripcionRiesgo</strong>
+                                                <span style="color:var(--text-muted)">— @riesgo.TipoAmenaza → @riesgo.Vulnerabilidad</span>
+                                                @if (!string.IsNullOrEmpty(riesgo.Cve))
+                                                {
+                                                    <span style="color:var(--accent)">(@riesgo.Cve)</span>
+                                                }
+                                            </div>
+                                        }
+                                    </div>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Función reactiva para actualizar el valor calculado en la UI en tiempo real
+        function calcularValorCIA() {
+            const c = parseInt(document.getElementById("selectC").value) || 0;
+            const i = parseInt(document.getElementById("selectI").value) || 0;
+            const d = parseInt(document.getElementById("selectD").value) || 0;
+
+            const total = c + i + d;
+            let criticidad = "Bajo";
+
+            if (total >= 13) criticidad = "Crítico";
+            else if (total >= 10) criticidad = "Alto";
+            else if (total >= 6) criticidad = "Medio";
+
+            document.getElementById("inputCalculadoCIA").value = `${total} / 15 — ${criticidad}`;
+        }
+
+        // Ejecutar al cargar la página para inicializar el campo con los valores seleccionados
+        document.addEventListener("DOMContentLoaded", calcularValorCIA);
+
+        // Filtro por criticidad (Grupo 0: "poder filtrar/ordenar por criticidad,
+        // igual que en Riesgos, también en Activos"). Es 100% en el cliente,
+        // no recarga la página.
+        function filtrarActivosPorCriticidad(nivel) {
+            document.querySelectorAll(".asset-row-group").forEach(function (fila) {
+                fila.style.display = (!nivel || fila.dataset.criticidad === nivel) ? "" : "none";
+            });
+        }
+    </script>
+}

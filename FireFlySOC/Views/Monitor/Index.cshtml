@@ -1,0 +1,86 @@
+﻿@model FireFlySOC.Models.MonitorViewModel
+
+<div class="page active" id="page-monitor">
+    <div class="section-head">
+        <div class="section-title">Panel de Monitoreo y Supervisión</div>
+        <div style="display:flex;gap:8px;align-items:center">
+            <span style="font-size:10px;color:var(--risk-low)">● En vivo</span>
+            <button class="btn btn-ghost" style="font-size:10px">↻ Actualizar</button>
+        </div>
+    </div>
+
+    <div class="metrics-row">
+        <div class="metric-card ok"><div class="metric-label">Controles Activos</div><div class="metric-value">@Model.ControlesActivos</div></div>
+        <div class="metric-card high"><div class="metric-label">En Revisión</div><div class="metric-value">@Model.EnRevision</div></div>
+        <div class="metric-card critical"><div class="metric-label">Vencidos</div><div class="metric-value">@Model.Vencidos</div></div>
+        <div class="metric-card medium"><div class="metric-label">Efectividad Global</div><div class="metric-value">@Model.EfectividadGlobal%</div></div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+        <div class="card-header"><div class="card-title">📐 Estructura del Método de Monitoreo</div></div>
+        <div class="card-body">
+            <div class="treatment-grid">
+                <div class="treat-card">
+                    <div class="treat-name">Frecuencia</div>
+                    <div class="control-desc">@Model.FrecuenciaMonitoreo — definida en Configuración</div>
+                </div>
+                <div class="treat-card">
+                    <div class="treat-name">Responsable</div>
+                    <div class="control-desc">@Model.ResponsableMonitoreo</div>
+                </div>
+                <div class="treat-card">
+                    <div class="treat-name">Criterio de alerta</div>
+                    <div class="control-desc">Riesgo &gt; @Model.UmbralAceptacion (umbral de aceptación)</div>
+                </div>
+                <div class="treat-card">
+                    <div class="treat-name">Riesgos sobre el umbral</div>
+                    <div class="control-desc" style="@(Model.RiesgosSobreUmbral > 0 ? "color:#F87171;font-weight:600" : "")">@Model.RiesgosSobreUmbral riesgo(s) requieren atención</div>
+                </div>
+            </div>
+            <p style="font-size:11px;color:var(--text-muted);margin-top:10px">
+                Indicadores monitoreados en cada ciclo: efectividad global de controles,
+                controles vencidos (fecha esperada de resolución superada), y riesgos residuales
+                por encima del umbral de aceptación. Ajusta la frecuencia y el responsable en
+                <strong>Configuración</strong>.
+            </p>
+        </div>
+    </div>
+
+    <div class="grid-2">
+        <div class="card">
+            <div class="card-header"><div class="card-title">◎ Estado de Riesgos Críticos</div></div>
+            <div class="card-body">
+                @foreach (var risk in Model.RiesgosCriticos)
+                {
+                    <div class="monitor-row">
+                        <div class="status-dot @risk.EstadoCss"></div>
+                        <div class="monitor-name">@risk.Id — @risk.Nombre<div class="monitor-sub">@risk.Detalle</div></div>
+                        <div class="monitor-right"><span class="tag @risk.EtiquetaCss">@risk.EtiquetaValor</span></div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header"><div class="card-title">📅 Controles — Seguimiento</div></div>
+            <div class="card-body">
+                @foreach (var control in Model.SeguimientoControles)
+                {
+                    string colorBarra = control.EstadoCss == "critical" ? "var(--risk-critical)" :
+                                        control.EstadoCss == "warning" ? "var(--risk-medium)" : "var(--risk-low)";
+
+                    <div class="monitor-row">
+                        <div class="status-dot @control.EstadoCss"></div>
+                        <div class="monitor-name">@control.CodigoISO — @control.Nombre<div class="monitor-sub">@control.Detalle</div></div>
+                        <div class="monitor-right">
+                            <div class="gauge-bar" style="width:80px;height:5px">
+                                <div class="gauge-fill" style="width:@control.Progreso%;background:@colorBarra"></div>
+                            </div>
+                            <div style="font-size:9px;color:var(--text-muted);text-align:right;margin-top:2px">@control.Progreso%</div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

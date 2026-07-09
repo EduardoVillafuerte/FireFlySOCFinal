@@ -1,0 +1,153 @@
+﻿@model FireFlySOC.Models.TreatmentIndexViewModel
+
+@{
+    var nuevoControl = new FireFlySOC.Models.Control();
+}
+
+<div class="page active" id="page-treatment">
+    <div class="section-head">
+        <div class="section-title">Tratamiento del Riesgo — ISO/IEC 27002:2022</div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+        <div class="card-header"><div class="card-title">🛡 Estrategias de Respuesta (Métricas en DB)</div></div>
+        <div class="card-body">
+            <div class="treatment-grid">
+                <div class="treat-card mitigate"><div class="treat-icon">🛡</div><div class="treat-name">Mitigar</div><div class="treat-count" style="color:#E8E8E8">@Model.RiesgosMitigar controles</div></div>
+                <div class="treat-card transfer"><div class="treat-icon">↗</div><div class="treat-name">Transferir</div><div class="treat-count" style="color:#F59E0B">@Model.RiesgosTransferir controles</div></div>
+                <div class="treat-card accept"><div class="treat-icon">✓</div><div class="treat-name">Aceptar</div><div class="treat-count" style="color:var(--risk-low)">@Model.RiesgosAceptar controles</div></div>
+                <div class="treat-card avoid"><div class="treat-icon">⊘</div><div class="treat-name">Evitar</div><div class="treat-count" style="color:#F87171">@Model.RiesgosEvitar controles</div></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+        <div class="card-header"><div class="card-title">✦ Asignar Control Operativo</div></div>
+        <div class="card-body">
+            <form asp-controller="Treatments" asp-action="Create" method="post">
+                <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px">
+                    <div class="form-row">
+                        <label class="form-label">Riesgo a Mitigar</label>
+                        <select name="RiesgoId" class="form-select" asp-items="@ViewBag.RiesgosDisponibles" required>
+                            <option value="">-- Seleccione el Riesgo --</option>
+                        </select>
+                    </div>
+                    <div class="form-row">
+                        <label class="form-label">Código ISO 27001:2022 (Anexo A)</label>
+                        <select id="selectControlIso" name="CodigoISO" class="form-select" required
+                                onchange="document.getElementById('nombreControlIso').value = this.selectedOptions[0].dataset.nombre || ''">
+                            <option value="">-- Seleccione un control del Anexo A --</option>
+                            @foreach (var categoria in (Dictionary<string, List<(string Codigo, string Nombre)>>)ViewBag.ControlesIsoCatalogo)
+                            {
+                                <optgroup label="@categoria.Key">
+                                    @foreach (var control in categoria.Value)
+                                    {
+                                        <option value="@control.Codigo" data-nombre="@control.Nombre">@control.Codigo — @control.Nombre</option>
+                                    }
+                                </optgroup>
+                            }
+                        </select>
+                    </div>
+                    <div class="form-row">
+                        <label class="form-label">Nombre del Control</label>
+                        <input id="nombreControlIso" name="Nombre" class="form-input" placeholder="Se completa al elegir el código" readonly required />
+                    </div>
+                </div>
+                <div style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px;margin-top:4px">
+                    <div class="form-row">
+                        <label class="form-label">Descripción Operativa</label>
+                        <input name="Descripcion" class="form-input" placeholder="Detalle técnico de la implementación" />
+                    </div>
+                    <div class="form-row">
+                        <label class="form-label">Estrategia</label>
+                        <select name="Estrategia" class="form-select">
+                            <option value="Mitigar">Mitigar</option>
+                            <option value="Transferir">Transferir</option>
+                            <option value="Aceptar">Aceptar</option>
+                            <option value="Evitar">Evitar</option>
+                        </select>
+                    </div>
+                    <div class="form-row">
+                        <label class="form-label">Líder Responsable</label>
+                        <input name="Responsable" class="form-input" placeholder="ej. Área TI / J. Morales" required />
+                    </div>
+                </div>
+
+                <!-- Grupo H: fechas y resultado esperado del tratamiento -->
+                <div style="display:grid;grid-template-columns:1fr 1fr 2fr 1fr;gap:12px;margin-top:4px">
+                    <div class="form-row">
+                        <label class="form-label">Fecha de inicio</label>
+                        <input type="date" name="FechaInicio" class="form-input"
+                               value="@(DateTime.Now.ToString("yyyy-MM-dd"))" required />
+                    </div>
+                    <div class="form-row">
+                        <label class="form-label">Fecha esperada de resolución</label>
+                        <input type="date" name="FechaEsperadaResolucion" class="form-input"
+                               value="@(DateTime.Now.AddDays(30).ToString("yyyy-MM-dd"))" required />
+                    </div>
+                    <div class="form-row">
+                        <label class="form-label">Resultado esperado</label>
+                        <input name="ResultadoEsperado" class="form-input" placeholder="ej. Reducir el riesgo a nivel Bajo / cumplir el control al 100%" required />
+                    </div>
+                    <div class="form-row">
+                        <label class="form-label">Fecha de monitoreo</label>
+                        <input type="date" name="FechaMonitoreo" class="form-input"
+                               value="@(DateTime.Now.AddDays(45).ToString("yyyy-MM-dd"))" required />
+                    </div>
+                </div>
+
+                <div style="display:flex;justify-content:flex-end;margin-top:8px">
+                    <button type="submit" class="btn btn-primary">Asignar Control en DB</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header"><div class="card-title">📑 Controles Guardados en SQL Server</div></div>
+        <div class="card-body">
+            @if (!Model.Controles.Any())
+            {
+                <div style="text-align:center;color:var(--text-muted);font-size:12px;padding:20px;">No hay controles guardados en la base de datos para los riesgos actuales.</div>
+            }
+            @foreach (var control in Model.Controles)
+            {
+                string estadoClass = control.Estado switch
+                {
+                    "Implementado" => "tag-low",
+                    "En curso" => "tag-medium",
+                    _ => "tag-critical"
+                };
+
+                <div class="control-item">
+                    <span class="control-num">@control.CodigoISO</span>
+                    <div>
+                        <div class="control-name">@control.Nombre <span style="font-size:10px;color:var(--text-muted)">[Asociado a: @control.RiesgoId]</span></div>
+                        <div class="control-desc">@control.Descripcion · <strong>Estrategia:</strong> @control.Estrategia · <strong>Responsable:</strong> @control.Responsable</div>
+                        <div class="control-desc" style="margin-top:4px">
+                            <strong>Inicio:</strong> @control.FechaInicio.ToString("dd/MM/yyyy") ·
+                            <strong>Resolución esperada:</strong>
+                            <span style="@(control.TratamientoVencido ? "color:#F87171;font-weight:600" : "")">
+                                @control.FechaEsperadaResolucion.ToString("dd/MM/yyyy")
+                                @(control.TratamientoVencido ? " (vencido)" : "")
+                            </span>
+                            · <strong>Monitoreo:</strong> @control.FechaMonitoreo.ToString("dd/MM/yyyy")
+                        </div>
+                        <div class="control-desc"><strong>Resultado esperado:</strong> @control.ResultadoEsperado</div>
+                    </div>
+                    <div class="control-status">
+                        <span class="tag @estadoClass" style="margin-bottom:6px;display:inline-block">@control.Estado</span>
+                        <form asp-controller="Treatments" asp-action="ActualizarEstado" method="post" style="display:flex;gap:4px;align-items:center">
+                            <input type="hidden" name="id" value="@control.Id" />
+                            <select name="nuevoEstado" class="form-select" style="font-size:10px;padding:2px 4px;height:auto" onchange="this.form.submit()">
+                                <option value="Pendiente" selected="@(control.Estado == "Pendiente")">Pendiente</option>
+                                <option value="En curso" selected="@(control.Estado == "En curso")">En curso</option>
+                                <option value="Implementado" selected="@(control.Estado == "Implementado")">Implementado</option>
+                            </select>
+                        </form>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>

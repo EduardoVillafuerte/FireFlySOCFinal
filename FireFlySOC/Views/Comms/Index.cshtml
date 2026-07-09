@@ -1,0 +1,104 @@
+﻿@model FireFlySOC.Models.CommsViewModel
+
+<div class="page active" id="page-comms">
+    <div class="section-head">
+        <div class="section-title">Comunicación, Consulta y Reportes</div>
+    </div>
+
+    <div class="grid-2">
+        <div class="card">
+            <div class="card-header"><div class="card-title">💬 Observaciones y Recomendaciones</div></div>
+            <div class="card-body">
+                <form asp-controller="Comms" asp-action="Create" method="post">
+                    <div class="form-row">
+                        <label class="form-label">Dirigido a</label>
+                        <select asp-for="NuevaObservacion.DirigidoA" class="form-select">
+                            <option value="Alta Dirección">Alta Dirección</option>
+                            <option value="Comité de Seguridad">Comité de Seguridad</option>
+                            <option value="Área TI">Área TI</option>
+                            <option value="Auditores">Auditores</option>
+                        </select>
+                    </div>
+                    <div class="form-row">
+                        <label class="form-label">Tipo</label>
+                        <select asp-for="NuevaObservacion.Tipo" class="form-select">
+                            <option value="Recomendación">Recomendación</option>
+                            <option value="Observación">Observación</option>
+                            <option value="Alerta">Alerta</option>
+                            <option value="Informe">Informe</option>
+                        </select>
+                    </div>
+                    <div class="form-row">
+                        <label class="form-label">Contenido</label>
+                        <textarea asp-for="NuevaObservacion.Contenido" class="form-input" rows="4" placeholder="Describa la observación o recomendación..." required></textarea>
+                    </div>
+                    <div style="display:flex;justify-content:flex-end;gap:8px">
+                        <button type="reset" class="btn btn-ghost">Limpiar</button>
+                        <button type="submit" class="btn btn-primary">Enviar</button>
+                    </div>
+                </form>
+
+                <div style="border-top:1px solid var(--border);margin-top:16px;padding-top:14px">
+                    <div style="font-size:10px;text-transform:uppercase;letter-spacing:0.07em;color:var(--text-muted);margin-bottom:10px">Recientes</div>
+
+                    @foreach (var obs in Model.HistorialReciente)
+                    {
+                        <div class="monitor-row">
+                            <div class="status-dot @obs.EstadoCss"></div>
+                            <div>
+                                <div class="monitor-name">@obs.Tipo: @obs.Contenido</div>
+                                <div class="monitor-sub">→ @obs.DirigidoA · @obs.Fecha.ToString("dd/MM/yyyy")</div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header"><div class="card-title">📋 Generar Reportes (Accesos Rápidos)</div></div>
+            <div class="card-body">
+                <div class="report-option">
+                    <div class="report-icon">📊</div>
+                    <div><div class="report-name">Reporte Ejecutivo</div><div class="report-desc">Resumen de riesgos, KPIs y estado general · 2 págs.</div></div>
+                    <div style="margin-left:auto;display:flex;gap:6px">
+                        <a asp-controller="Reports" asp-action="GenerateExecutiveReport" asp-route-periodo="MesActual" asp-route-formato="Ejecutivo" asp-route-tipoArchivo="PDF"
+                           class="btn btn-ghost" style="padding:3px 10px;font-size:11px;text-decoration:none">PDF ↓</a>
+                        <a asp-controller="Reports" asp-action="GenerateExecutiveReport" asp-route-periodo="MesActual" asp-route-formato="Ejecutivo" asp-route-tipoArchivo="Excel"
+                           class="btn btn-ghost" style="padding:3px 10px;font-size:11px;text-decoration:none">Excel ↓</a>
+                    </div>
+                </div>
+                <div class="report-option">
+                    <div class="report-icon">📑</div>
+                    <div><div class="report-name">Inventario de Activos</div><div class="report-desc">Listado completo con valoración CIA</div></div>
+                    <div style="margin-left:auto;display:flex;gap:6px">
+                        <a asp-controller="Reports" asp-action="GenerateAssetsReport" asp-route-tipoArchivo="PDF"
+                           class="btn btn-ghost" style="padding:3px 10px;font-size:11px;text-decoration:none">PDF ↓</a>
+                        <a asp-controller="Reports" asp-action="GenerateAssetsReport" asp-route-tipoArchivo="Excel"
+                           class="btn btn-ghost" style="padding:3px 10px;font-size:11px;text-decoration:none">Excel ↓</a>
+                    </div>
+                </div>
+                <div class="report-option">
+                    <div class="report-icon">⚡</div>
+                    <div><div class="report-name">Matriz de Riesgos Completa</div><div class="report-desc">Todos los riesgos con nivel inherente y residual</div></div>
+                    <div style="margin-left:auto;display:flex;gap:6px">
+                        <a asp-controller="Reports" asp-action="GenerateRiskMatrixReport" asp-route-tipoArchivo="PDF"
+                           class="btn btn-ghost" style="padding:3px 10px;font-size:11px;text-decoration:none">PDF ↓</a>
+                        <a asp-controller="Reports" asp-action="GenerateRiskMatrixReport" asp-route-tipoArchivo="Excel"
+                           class="btn btn-ghost" style="padding:3px 10px;font-size:11px;text-decoration:none">Excel ↓</a>
+                    </div>
+                </div>
+                <div class="report-option">
+                    <div class="report-icon">🛡</div>
+                    <div><div class="report-name">Plan de Tratamiento ISO 27002</div><div class="report-desc">Controles asignados, responsables y fechas</div></div>
+                    <div style="margin-left:auto;display:flex;gap:6px">
+                        <a asp-controller="Reports" asp-action="GenerateControlsReport" asp-route-tipoArchivo="PDF"
+                           class="btn btn-ghost" style="padding:3px 10px;font-size:11px;text-decoration:none">PDF ↓</a>
+                        <a asp-controller="Reports" asp-action="GenerateControlsReport" asp-route-tipoArchivo="Excel"
+                           class="btn btn-ghost" style="padding:3px 10px;font-size:11px;text-decoration:none">Excel ↓</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

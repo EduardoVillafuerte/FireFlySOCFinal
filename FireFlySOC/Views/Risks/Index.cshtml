@@ -1,0 +1,177 @@
+﻿@model FireFlySOC.Models.RiskIndexViewModel
+
+<div class="page active" id="page-risks">
+    <div class="section-head">
+        <div class="section-title">Identificación y Análisis de Riesgos (ISO/IEC 27005)</div>
+    </div>
+
+    <div class="grid-3">
+        <div class="card" style="border-top:2px solid var(--risk-critical)">
+            <div class="card-body" style="text-align:center;padding:18px 16px">
+                <div style="font-size:28px;font-family:'Space Grotesk';font-weight:600;color:var(--risk-critical)">@Model.TotalCriticos</div>
+                <div style="font-size:10px;color:var(--text-muted);margin-top:2px">RIESGOS CRÍTICOS</div>
+            </div>
+        </div>
+        <div class="card" style="border-top:2px solid var(--risk-high)">
+            <div class="card-body" style="text-align:center;padding:18px 16px">
+                <div style="font-size:28px;font-family:'Space Grotesk';font-weight:600;color:var(--risk-high)">@Model.TotalAltos</div>
+                <div style="font-size:10px;color:var(--text-muted);margin-top:2px">RIESGOS ALTOS</div>
+            </div>
+        </div>
+        <div class="card" style="border-top:2px solid var(--risk-medium)">
+            <div class="card-body" style="text-align:center;padding:18px 16px">
+                <div style="font-size:28px;font-family:'Space Grotesk';font-weight:600;color:var(--risk-medium)">@Model.TotalMedios</div>
+                <div style="font-size:10px;color:var(--text-muted);margin-top:2px">RIESGOS MEDIOS</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+        <div class="card-header">
+            <div class="card-title">⚡ Registrar Amenaza / Vulnerabilidad</div>
+        </div>
+        <div class="card-body">
+            <div style="background:rgba(255,46,67,0.06);border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:14px;font-size:11px;color:var(--text-secondary);line-height:1.5">
+                <strong style="color:var(--text-primary)">Riesgo = Impacto × Probabilidad.</strong>
+                La <strong>Amenaza</strong> determina la <strong>Probabilidad</strong> (por eso se sugiere sola al elegirla, aunque puedes ajustarla).
+                La <strong>Vulnerabilidad</strong> determina el <strong>Impacto</strong> (evalúa qué tan grave sería que <em>esta</em> debilidad puntual sea explotada en <em>este</em> activo).
+                El <strong>Riesgo</strong> es un campo aparte: describe la <em>consecuencia</em> concreta que podría materializarse (no repitas la vulnerabilidad). Vulnerabilidad no es lo mismo que Riesgo.
+            </div>
+            <form asp-controller="Risks" asp-action="Create" method="post">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+                    <div class="form-row">
+                        <label class="form-label">Activo Relacionado</label>
+                        <select asp-for="NuevoRiesgo.AssetId" asp-items="Model.ActivosDisponibles" class="form-select" required>
+                            <option value="">-- Seleccione un Activo Real --</option>
+                        </select>
+                        <span asp-validation-for="NuevoRiesgo.AssetId" class="text-danger" style="font-size:11px"></span>
+                    </div>
+                    <div class="form-row"></div>
+
+                    <div class="form-row">
+                        <label class="form-label">Tipo de Amenaza (Catálogo MAGERIT)</label>
+                        <select asp-for="NuevoRiesgo.TipoAmenaza" id="selectAmenaza" class="form-select" required
+                                onchange="sugerirProbabilidad(this)">
+                            <option value="">-- Seleccione una amenaza --</option>
+                            @foreach (var categoria in (Dictionary<string, List<(string Codigo, string Nombre, int ProbabilidadBase)>>)ViewBag.AmenazasMagerit)
+                            {
+                                <optgroup label="@categoria.Key">
+                                    @foreach (var amenaza in categoria.Value)
+                                    {
+                                        <option value="@amenaza.Codigo — @amenaza.Nombre" data-prob="@amenaza.ProbabilidadBase">@amenaza.Codigo — @amenaza.Nombre</option>
+                                    }
+                                </optgroup>
+                            }
+                        </select>
+                        <span asp-validation-for="NuevoRiesgo.TipoAmenaza" class="text-danger" style="font-size:11px"></span>
+                    </div>
+                    <div class="form-row">
+                        <label class="form-label">Probabilidad <span style="color:var(--text-muted);font-weight:400">(sugerida por la amenaza — ajustable)</span></label>
+                        <select asp-for="NuevoRiesgo.Probabilidad" id="selectProbabilidad" class="form-select">
+                            <option value="1">1 — Muy poco probable</option>
+                            <option value="2">2 — Poco probable</option>
+                            <option value="3">3 — Posible</option>
+                            <option value="4">4 — Probable</option>
+                            <option value="5">5 — Casi certero</option>
+                        </select>
+                        <span id="probSugeridaTexto" style="font-size:10px;color:var(--text-muted)"></span>
+                    </div>
+
+                    <div class="form-row">
+                        <label class="form-label">Vulnerabilidad identificada</label>
+                        <input asp-for="NuevoRiesgo.Vulnerabilidad" class="form-input" placeholder="ej. Contraseñas débiles sin MFA" required />
+                        <span asp-validation-for="NuevoRiesgo.Vulnerabilidad" class="text-danger" style="font-size:11px"></span>
+                    </div>
+                    <div class="form-row">
+                        <label class="form-label">Impacto <span style="color:var(--text-muted);font-weight:400">(qué tan grave es ESTA vulnerabilidad)</span></label>
+                        <select asp-for="NuevoRiesgo.Impacto" class="form-select">
+                            <option value="1">1 — Insignificante</option>
+                            <option value="2">2 — Menor</option>
+                            <option value="3">3 — Moderado</option>
+                            <option value="4">4 — Mayor</option>
+                            <option value="5">5 — Catastrófico</option>
+                        </select>
+                    </div>
+
+                    <div class="form-row" style="grid-column:1 / -1">
+                        <label class="form-label">Riesgo</label>
+                        <input asp-for="NuevoRiesgo.DescripcionRiesgo" class="form-input" placeholder="ej. Acceso no autorizado a información confidencial de clientes" required />
+                        <span asp-validation-for="NuevoRiesgo.DescripcionRiesgo" class="text-danger" style="font-size:11px"></span>
+                    </div>
+
+                    <div class="form-row">
+                        <label class="form-label">CVE asociado (opcional)</label>
+                        <input asp-for="NuevoRiesgo.Cve" class="form-input" placeholder="ej. CVE-2024-3400" pattern="^CVE-\d{4}-\d{4,7}$" />
+                        <span asp-validation-for="NuevoRiesgo.Cve" class="text-danger" style="font-size:11px"></span>
+                    </div>
+                    <div class="form-row">
+                        <label class="form-label">Controles existentes</label>
+                        <input asp-for="NuevoRiesgo.ControlesExistentes" class="form-input" placeholder="ej. Firewall perimetral activo" />
+                    </div>
+                </div>
+
+                <div style="display:flex; justify-content:flex-end; margin-top:12px;">
+                    <button type="submit" class="btn btn-primary">Guardar Riesgo en DB</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header"><div class="card-title">⚡ Registro de Riesgos Activos (@Model.Riesgos.Count)</div></div>
+        <div style="overflow-x:auto">
+            <table class="data-table">
+                <thead>
+                    <tr><th>ID</th><th>Activo</th><th>Riesgo</th><th>Amenaza</th><th>Vulnerabilidad</th><th>CVE</th><th>P</th><th>I</th><th>Nivel (P×I)</th><th>Estado</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var risk in Model.Riesgos)
+                    {
+                        string tagCriticidad = risk.Criticidad switch
+                        {
+                            "Crítico" => "tag-critical",
+                            "Alto" => "tag-high",
+                            "Medio" => "tag-medium",
+                            _ => "tag-low"
+                        };
+
+                        <tr>
+                            <td style="color:var(--text-muted)">@risk.Id</td>
+                            <td style="font-weight:500">@risk.AssetNombre</td>
+                            <td style="font-weight:600">@risk.DescripcionRiesgo</td>
+                            <td>@risk.TipoAmenaza</td>
+                            <td>@risk.Vulnerabilidad</td>
+                            <td style="color:var(--text-muted);font-size:11px">@(string.IsNullOrEmpty(risk.Cve) ? "—" : risk.Cve)</td>
+                            <td style="font-weight:600">@risk.Probabilidad</td>
+                            <td style="font-weight:600">@risk.Impacto</td>
+                            <td><span class="tag @tagCriticidad" style="font-weight:700">@risk.NivelRiesgoCalculado</span></td>
+                            <td><span class="tag tag-critical">@risk.Estado</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Corrección conceptual: al elegir la Amenaza, se sugiere la Probabilidad
+        // asociada a ese tipo de amenaza (dato que viene del catálogo MAGERIT en
+        // el servidor, vía el atributo data-prob de cada <option>). El analista
+        // puede ajustarla manualmente después si el contexto lo justifica —
+        // no se bloquea el campo, solo se le da un punto de partida real.
+        function sugerirProbabilidad(selectAmenaza) {
+            const opcion = selectAmenaza.selectedOptions[0];
+            const probSugerida = opcion ? opcion.dataset.prob : null;
+            const textoAyuda = document.getElementById("probSugeridaTexto");
+
+            if (probSugerida) {
+                document.getElementById("selectProbabilidad").value = probSugerida;
+                textoAyuda.textContent = `Sugerido según esta amenaza: ${probSugerida}. Ajústalo si el contexto del activo lo amerita.`;
+            } else {
+                textoAyuda.textContent = "";
+            }
+        }
+    </script>
+}

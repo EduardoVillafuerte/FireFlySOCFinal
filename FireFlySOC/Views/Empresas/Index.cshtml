@@ -1,0 +1,80 @@
+@model IEnumerable<FireFlySOC.Models.Empresa>
+
+@{
+    var nuevaEmpresa = new FireFlySOC.Models.Empresa();
+    var activosPorEmpresa = (Dictionary<string, int>)ViewBag.ActivosPorEmpresa;
+}
+
+<div class="page active" id="page-empresas">
+    <div class="section-head">
+        <div class="section-title">Empresas / Organizaciones</div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+        <div class="card-header">
+            <div class="card-title">✦ Registrar Nueva Empresa</div>
+            <span class="tag tag-info">Formulario</span>
+        </div>
+        <div class="card-body">
+            <form asp-controller="Empresas" asp-action="Create" method="post">
+                <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px">
+                    <div class="form-row">
+                        <label class="form-label">Nombre de la Empresa</label>
+                        <input name="Nombre" value="@nuevaEmpresa.Nombre" class="form-input" placeholder="ej. Banco del Pacífico" type="text" required />
+                    </div>
+                    <div class="form-row">
+                        <label class="form-label">Sector</label>
+                        <input name="Sector" value="@nuevaEmpresa.Sector" class="form-input" placeholder="ej. Financiero" type="text" required />
+                    </div>
+                    <div class="form-row">
+                        <label class="form-label">Responsable de la relación</label>
+                        <input name="ResponsableCuenta" value="@nuevaEmpresa.ResponsableCuenta" class="form-input" placeholder="ej. J. Morales (CISO)" type="text" required />
+                    </div>
+                </div>
+
+                <div style="display:flex;justify-content:flex-end;margin-top:8px">
+                    <button type="submit" class="btn btn-primary">Guardar Empresa</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">⬡ Empresas Registradas (@Model.Count())</div>
+        </div>
+        <div style="overflow-x:auto">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Empresa</th>
+                        <th>Sector</th>
+                        <th>Responsable de la relación</th>
+                        <th>Activos registrados</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Any())
+                    {
+                        <tr>
+                            <td colspan="5" style="text-align:center; color:var(--text-muted); padding: 20px;">No hay empresas registradas. ¡Registra la primera arriba!</td>
+                        </tr>
+                    }
+                    @foreach (var empresa in Model)
+                    {
+                        int cantidadActivos = activosPorEmpresa.ContainsKey(empresa.Id) ? activosPorEmpresa[empresa.Id] : 0;
+
+                        <tr>
+                            <td style="color:var(--text-muted)">@empresa.Id</td>
+                            <td style="font-weight:500">@empresa.Nombre</td>
+                            <td><span class="tag tag-info">@empresa.Sector</span></td>
+                            <td style="color:var(--text-secondary)">@empresa.ResponsableCuenta</td>
+                            <td style="font-weight:600">@cantidadActivos</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

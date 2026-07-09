@@ -1,0 +1,83 @@
+﻿@model FireFlySOC.Models.SettingsViewModel
+
+<div class="page active" id="page-settings">
+    <div class="section-head">
+        <div class="section-title">Configuración del Sistema</div>
+    </div>
+
+    <div class="grid-2">
+        <div class="card">
+            <div class="card-header"><div class="card-title">⚙ Parámetros de Riesgo</div></div>
+            <div class="card-body">
+                <form asp-controller="Settings" asp-action="Save" method="post">
+                    <div class="form-row">
+                        <label class="form-label">Umbral de aceptación de riesgo</label>
+                        <input asp-for="Parametros.UmbralAceptacion" class="form-input" type="number" min="1" max="25" required />
+                    </div>
+
+                    <div class="form-row">
+                        <label class="form-label">Método de valoración</label>
+                        <select asp-for="Parametros.MetodoValoracion" class="form-select">
+                            <option value="Probabilidad × Impacto (1–5)">Probabilidad × Impacto (1–5)</option>
+                            <option value="DREAD">DREAD</option>
+                            <option value="CVSS">CVSS</option>
+                        </select>
+                    </div>
+
+                    <div class="form-row">
+                        <label class="form-label">Marco de referencia</label>
+                        <select asp-for="Parametros.MarcoReferencia" class="form-select">
+                            <option value="ISO/IEC 27002:2022">ISO/IEC 27002:2022</option>
+                            <option value="NIST CSF">NIST CSF</option>
+                            <option value="CIS Controls">CIS Controls</option>
+                        </select>
+                    </div>
+
+                    <div class="form-row">
+                        <label class="form-label">Frecuencia de monitoreo</label>
+                        <select asp-for="Parametros.FrecuenciaMonitoreo" class="form-select">
+                            <option value="Diaria">Diaria</option>
+                            <option value="Semanal">Semanal</option>
+                            <option value="Quincenal">Quincenal</option>
+                            <option value="Mensual">Mensual</option>
+                            <option value="Trimestral">Trimestral</option>
+                        </select>
+                    </div>
+
+                    <div class="form-row">
+                        <label class="form-label">Responsable del monitoreo</label>
+                        <input asp-for="Parametros.ResponsableMonitoreo" class="form-input" placeholder="ej. Analista de Seguridad / SOC Manager" required />
+                    </div>
+
+                    <button type="submit" class="btn btn-primary" style="margin-top:10px;">Guardar cambios</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header"><div class="card-title">👤 Usuarios y Roles</div></div>
+            <div class="card-body">
+
+                @foreach (var usuario in Model.Usuarios)
+                {
+                    <div class="monitor-row">
+                        <div class="org-avatar" style="width:28px;height:28px;font-size:10px; @usuario.AvatarCss">
+                            @usuario.Iniciales
+                        </div>
+                        <div>
+                            <div class="monitor-name">
+                                @usuario.Nombre
+                                <span style="font-size:10px;color:var(--text-muted)"> — @usuario.Cargo</span>
+                            </div>
+                        </div>
+                        <span class="tag @usuario.RolCss" style="margin-left:auto">@usuario.Rol</span>
+                    </div>
+                }
+
+                <div style="margin-top:12px">
+                    <button class="btn btn-ghost" style="width:100%;justify-content:center;font-size:11px">+ Invitar usuario</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

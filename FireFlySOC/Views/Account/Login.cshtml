@@ -1,0 +1,54 @@
+﻿@* Archivo: Views/Account/Login.cshtml *@
+@{
+    // Esto es vital: le dice a MVC que ignore el _Layout.cshtml
+    Layout = null;
+    ViewData["Title"] = "Acceso";
+}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - FireFlySOC</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <div id="login-view" class="login-container">
+        <div class="login-card">
+            <div class="login-header">
+                <div class="logo-icon" style="margin: 0 auto 12px; width: 40px; height: 40px;">
+                    <svg viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg" style="width: 20px; height: 20px;">
+                        <path d="M7 1L12 4V10L7 13L2 10V4L7 1Z" stroke="var(--accent)" stroke-width="1.2" fill="rgba(255,46,67,0.12)"></path>
+                        <circle cx="7" cy="7" r="1.8" fill="var(--accent)"></circle>
+                    </svg>
+                </div>
+                <div class="logo-text" style="font-size: 18px;">FireFlySOC</div>
+                <div class="logo-sub" style="margin-top: 4px;">Acceso al Sistema</div>
+            </div>
+
+            <form asp-controller="Account" asp-action="Login" method="post" id="login-form">
+
+                @if (ViewBag.Error != null)
+                {
+                    <div style="background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.3); color:#F87171; padding:10px; border-radius:6px; font-size:11px; margin-bottom:16px; text-align:center;">
+                        ⚠ @ViewBag.Error
+                    </div>
+                }
+
+                <div class="form-row">
+                    <label class="form-label">Usuario / Correo</label>
+                    <input name="email" class="form-input" type="text" placeholder="ej. admin@empresacorp.com" required>
+                </div>
+                <div class="form-row">
+                    <label class="form-label">Contraseña</label>
+                    <input name="password" class="form-input" type="password" placeholder="••••••••" required>
+                </div>
+                <button type="submit" id="login-btn" class="btn btn-primary" style="width: 100%; justify-content: center; margin-top: 20px; padding: 10px;">
+                    Ingresar al Panel
+                </button>
+            </form>
+        </div>
+    </div>
+</body>
+</html>

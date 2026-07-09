@@ -1,0 +1,148 @@
+﻿@using Microsoft.EntityFrameworkCore
+@inject FireFlySOC.Models.AppDbContext _context
+
+@{
+    // Consultas asíncronas optimizadas ejecutadas en caliente sobre SQL Server
+    int totalActivos = _context.Assets.Count();
+    int totalRiesgos = _context.Risks.Count(r => r.Estado == "Sin tratar" || r.Estado == "En tratamiento");
+    int totalControlesPendientes = _context.Controls.Count(c => c.Estado == "Pendiente" || c.Estado == "En curso");
+    int totalAlertasComms = _context.Observations.Count(o => o.Tipo == "Alerta");
+
+    var config = _context.SystemSettings.FirstOrDefault();
+    int umbral = config?.UmbralAceptacion ?? 4;
+
+    var riesgosLista = _context.Risks.ToList();
+    var controlesLista = _context.Controls.ToList();
+    bool todoBajoControl = true;
+
+    foreach (var r in riesgosLista)
+    {
+        double factor = 1.0;
+        var ctrls = controlesLista.Where(c => c.RiesgoId == r.Id);
+        foreach (var c in ctrls)
+        {
+            if (c.Estado == "Implementado") factor *= 0.5;
+            else if (c.Estado == "En curso") factor *= 0.8;
+        }
+
+        if ((int)Math.Round(r.NivelRiesgoCalculado * factor) > umbral)
+        {
+            todoBajoControl = false;
+            break;
+        }
+    }
+}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - FireFlySOC</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css" />
+</head>
+<body>
+    <div class="app" id="appContainer">
+        <div class="sidebar" id="sidebarMenu">
+            <div class="sidebar-logo" onclick="toggleSidebar(event)" style="display: flex; justify-content: space-between; align-items: center; cursor: pointer;">
+                <div class="logo-mark">
+                    <div class="logo-icon">
+                        <svg viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M7 1L12 4V10L7 13L2 10V4L7 1Z" stroke="var(--accent)" stroke-width="1.2" fill="rgba(255,46,67,0.12)" />
+                            <circle cx="7" cy="7" r="1.8" fill="var(--accent)" />
+                        </svg>
+                    </div>
+                    <div class="logo-text-wrapper">
+                        <div class="logo-text">FireFlySOC</div>
+                        <div class="logo-sub">Tus Activos Protegidos</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sidebar-nav">
+                <div class="nav-section-label">Principal</div>
+                <a asp-controller="Dashboard" asp-action="Index" class="nav-item @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Dashboard" ? "active" : "")">
+                    <span class="icon"><i class="fa-solid fa-gauge-high"></i></span> <span class="nav-text">Dashboard General</span>
+                </a>
+
+                <div class="nav-section-label">Módulos</div>
+                <a asp-controller="Assets" asp-action="Index" class="nav-item @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Assets" ? "active" : "")">
+                    <span class="icon"><i class="fa-solid fa-cubes-stacked"></i></span> <span class="nav-text">Valoración de Activos</span>
+                    @if (totalActivos > 0)
+                    {
+                        <span class="nav-badge @(totalActivos > 15 ? "warn" : "ok")">@totalActivos</span>
+                    }
+                </a>
+                <a asp-controller="Risks" asp-action="Index" class="nav-item @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Risks" ? "active" : "")">
+                    <span class="icon"><i class="fa-solid fa-triangle-exclamation"></i></span> <span class="nav-text">Identificación de Riesgos</span>
+                    @if (totalRiesgos > 0)
+                    {
+                        <span class="nav-badge" style="background: rgba(239,68,68,0.2); color: #F87171;">@totalRiesgos</span>
+                    }
+                </a>
+                <a asp-controller="Treatments" asp-action="Index" class="nav-item @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Treatments" ? "active" : "")">
+                    <span class="icon"><i class="fa-solid fa-shield-halved"></i></span> <span class="nav-text">Tratamiento del Riesgo</span>
+                    @if (totalControlesPendientes > 0)
+                    {
+                        <span class="nav-badge warn">@totalControlesPendientes</span>
+                    }
+                </a>
+                <a asp-controller="Residual" asp-action="Index" class="nav-item @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Residual" ? "active" : "")">
+                    <span class="icon"><i class="fa-solid fa-chart-line"></i></span> <span class="nav-text">Riesgo Residual</span>
+                    @if (todoBajoControl && riesgosLista.Any())
+                    {
+                        <span class="nav-badge ok"><i class="fa-solid fa-check"></i></span>
+                    }
+                    else if (!todoBajoControl)
+                    {
+                        <span class="nav-badge" style="background: rgba(249,115,22,0.2); color: #FB923C;"><i class="fa-solid fa-triangle-exclamation"></i></span>
+                    }
+                </a>
+                <a asp-controller="Comms" asp-action="Index" class="nav-item @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Comms" ? "active" : "")">
+                    <span class="icon"><i class="fa-solid fa-comments"></i></span> <span class="nav-text">Comunicación y Reportes</span>
+                    @if (totalAlertasComms > 0)
+                    {
+                        <span class="nav-badge" style="background: rgba(239,68,68,0.2); color: #F87171;">@totalAlertasComms</span>
+                    }
+                </a>
+                <a asp-controller="Monitor" asp-action="Index" class="nav-item @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Monitor" ? "active" : "")">
+                    <span class="icon"><i class="fa-solid fa-satellite-dish"></i></span> <span class="nav-text">Monitoreo y Supervisión</span>
+                </a>
+                <a asp-controller="Settings" asp-action="Index" class="nav-item @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Settings" ? "active" : "")">
+                    <span class="icon"><i class="fa-solid fa-gear"></i></span> <span class="nav-text">Configuración</span>
+                </a>
+                <a asp-controller="Help" asp-action="Index" class="nav-item @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Help" ? "active" : "")">
+                    <span class="icon"><i class="fa-solid fa-circle-info"></i></span> <span class="nav-text">Glosario</span>
+                </a>
+            </div>
+
+            <div class="sidebar-footer">
+                <a asp-controller="Account" asp-action="Logout" style="text-decoration:none; display:block;">
+                    <div class="org-pill" style="border-color: rgba(239,68,68,0.3);">
+                        <div class="org-avatar">
+                            @User.FindFirst("Iniciales")?.Value
+                        </div>
+                        <div class="org-name" style="color:var(--text-primary)">
+                            @User.Identity.Name
+                            <div style="font-size:9px; color:#F87171; margin-top:2px;">Cerrar sesión</div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+        </div>
+
+        <div class="main">
+            <div class="topbar">
+                <div class="page-title">@ViewData["Title"]</div>
+            </div>
+
+            <div class="content">
+                @RenderBody()
+            </div>
+        </div>
+    </div>
+
+    <script src="~/js/script.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)</body>
+</html>

@@ -1,0 +1,179 @@
+@model FireFlySOC.Models.ReportesIndexViewModel
+
+<div class="page active" id="page-reports">
+    <div class="section-head">
+        <div class="section-title">Generación de Reportes Avanzados</div>
+    </div>
+
+    <div class="grid-3" style="margin-bottom:16px">
+        <div class="card">
+            <div class="card-body" style="text-align:center;padding:18px 16px">
+                <div style="font-size:24px;font-family:'Space Grotesk';font-weight:600">@Model.TotalEmpresas</div>
+                <div style="font-size:10px;color:var(--text-muted);margin-top:2px">EMPRESAS</div>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-body" style="text-align:center;padding:18px 16px">
+                <div style="font-size:24px;font-family:'Space Grotesk';font-weight:600">@Model.TotalActivos</div>
+                <div style="font-size:10px;color:var(--text-muted);margin-top:2px">ACTIVOS</div>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-body" style="text-align:center;padding:18px 16px">
+                <div style="font-size:24px;font-family:'Space Grotesk';font-weight:600">@Model.TotalRiesgos</div>
+                <div style="font-size:10px;color:var(--text-muted);margin-top:2px">RIESGOS REGISTRADOS</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">📋 Reporte Ejecutivo de Riesgos</div>
+        </div>
+        <div class="card-body">
+            <p style="font-size:12px;color:var(--text-muted);margin-bottom:12px">
+                Genera el resumen ejecutivo (KPIs), la distribución de riesgos por criticidad,
+                el detalle de riesgos críticos y una conclusión automática — basado en los datos reales
+                de la base de datos al momento de generarlo. Disponible en PDF o Excel.
+            </p>
+            <form asp-controller="Reports" asp-action="GenerateExecutiveReport" method="get">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+                    <div class="form-row">
+                        <label class="form-label">Periodo</label>
+                        <input name="periodo" class="form-input" placeholder="ej. Q3 2026" value="@DateTime.Now.ToString("MMMM yyyy")" required />
+                    </div>
+                    <div class="form-row">
+                        <label class="form-label">Formato</label>
+                        <select name="formato" class="form-select">
+                            <option value="Ejecutivo">Ejecutivo (resumen + críticos)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row" style="margin-top:10px">
+                    <label class="form-label">Exportar como</label>
+                    <div style="display:flex;gap:16px;font-size:12px">
+                        <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
+                            <input type="radio" name="tipoArchivo" value="PDF" checked /> PDF
+                        </label>
+                        <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
+                            <input type="radio" name="tipoArchivo" value="Excel" /> Excel
+                        </label>
+                    </div>
+                </div>
+                <div style="display:flex;justify-content:flex-end;margin-top:8px">
+                    <button type="submit" class="btn btn-primary">Generar ↗</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+        <div class="card-header">
+            <div class="card-title">🗂 Reporte de Inventario de Activos</div>
+        </div>
+        <div class="card-body">
+            <p style="font-size:12px;color:var(--text-muted);margin-bottom:12px">
+                Genera el listado completo de activos (propietario, responsable, valoración CIA
+                y criticidad), con opción de filtrar por empresa. Disponible en PDF o Excel.
+            </p>
+            <form asp-controller="Reports" asp-action="GenerateAssetsReport" method="get">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+                    <div class="form-row">
+                        <label class="form-label">Empresa (opcional)</label>
+                        <select name="empresaId" class="form-select">
+                            <option value="">-- Todas las empresas --</option>
+                            @foreach (var empresa in Model.EmpresasDisponibles)
+                            {
+                                <option value="@empresa.Value">@empresa.Text</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row" style="margin-top:10px">
+                    <label class="form-label">Exportar como</label>
+                    <div style="display:flex;gap:16px;font-size:12px">
+                        <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
+                            <input type="radio" name="tipoArchivo" value="PDF" checked /> PDF
+                        </label>
+                        <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
+                            <input type="radio" name="tipoArchivo" value="Excel" /> Excel
+                        </label>
+                    </div>
+                </div>
+                <div style="display:flex;justify-content:flex-end;margin-top:8px">
+                    <button type="submit" class="btn btn-primary">Generar ↗</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+        <div class="card-header">
+            <div class="card-title">⚡ Matriz de Riesgos Completa</div>
+        </div>
+        <div class="card-body">
+            <p style="font-size:12px;color:var(--text-muted);margin-bottom:12px">
+                Genera todos los riesgos registrados, mostrando el nivel inherente y el nivel
+                residual calculado tras aplicar los controles, frente al umbral de aceptación definido
+                en Configuración. Disponible en PDF o Excel.
+            </p>
+            <form asp-controller="Reports" asp-action="GenerateRiskMatrixReport" method="get">
+                <div class="form-row">
+                    <label class="form-label">Exportar como</label>
+                    <div style="display:flex;gap:16px;font-size:12px">
+                        <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
+                            <input type="radio" name="tipoArchivo" value="PDF" checked /> PDF
+                        </label>
+                        <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
+                            <input type="radio" name="tipoArchivo" value="Excel" /> Excel
+                        </label>
+                    </div>
+                </div>
+                <div style="display:flex;justify-content:flex-end;margin-top:8px">
+                    <button type="submit" class="btn btn-primary">Generar ↗</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+        <div class="card-header">
+            <div class="card-title">📅 Reporte de Tratamiento de Riesgos</div>
+        </div>
+        <div class="card-body">
+            <p style="font-size:12px;color:var(--text-muted);margin-bottom:12px">
+                Genera los controles y su tratamiento: fecha de inicio, fecha esperada de
+                resolución (resaltada en rojo si está vencida), responsable y resultado esperado.
+                Disponible en PDF o Excel.
+            </p>
+            <form asp-controller="Reports" asp-action="GenerateControlsReport" method="get">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+                    <div class="form-row">
+                        <label class="form-label">Estrategia (opcional)</label>
+                        <select name="estrategia" class="form-select">
+                            <option value="">-- Todas las estrategias --</option>
+                            <option value="Mitigar">Mitigar</option>
+                            <option value="Transferir">Transferir</option>
+                            <option value="Aceptar">Aceptar</option>
+                            <option value="Evitar">Evitar</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row" style="margin-top:10px">
+                    <label class="form-label">Exportar como</label>
+                    <div style="display:flex;gap:16px;font-size:12px">
+                        <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
+                            <input type="radio" name="tipoArchivo" value="PDF" checked /> PDF
+                        </label>
+                        <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
+                            <input type="radio" name="tipoArchivo" value="Excel" /> Excel
+                        </label>
+                    </div>
+                </div>
+                <div style="display:flex;justify-content:flex-end;margin-top:8px">
+                    <button type="submit" class="btn btn-primary">Generar ↗</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

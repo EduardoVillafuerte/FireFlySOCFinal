@@ -1,0 +1,88 @@
+@{
+    ViewData["Title"] = "Metodología y Conceptos";
+}
+
+<div class="page active" id="page-help">
+    <div class="section-head">
+        <div class="section-title">Metodología y Conceptos — Base Teórica (MAGERIT / ISO 27005)</div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+        <div class="card-header"><div class="card-title">Ejemplo guía: la casa de madera en el acantilado</div></div>
+        <div class="card-body" style="font-size:13px;line-height:1.7">
+            <p>
+                Imagina una <strong>casa de madera construida al borde de un acantilado</strong>.
+                Ese único escenario contiene, sin mezclarlos, los cinco conceptos que se manejan
+                en todos los módulos de FireFlySOC:
+            </p>
+            <div class="treatment-grid" style="margin-top:10px">
+                <div class="treat-card" style="border-left:3px solid #F59E0B">
+                    <div class="treat-name">Activo</div>
+                    <div class="control-desc">La casa de madera. Es lo que tiene valor y hay que proteger.</div>
+                </div>
+                <div class="treat-card" style="border-left:3px solid #F87171">
+                    <div class="treat-name">Amenaza</div>
+                    <div class="control-desc">El fuego o un temporal de viento. Existe con o sin la casa: es un evento externo que puede causar daño.</div>
+                </div>
+                <div class="treat-card" style="border-left:3px solid #FB923C">
+                    <div class="treat-name">Vulnerabilidad</div>
+                    <div class="control-desc">Que la casa sea de madera y esté al borde del acantilado. Es una debilidad propia del activo que permite que la amenaza le afecte.</div>
+                </div>
+                <div class="treat-card" style="border-left:3px solid #E8E8E8">
+                    <div class="treat-name">Probabilidad</div>
+                    <div class="control-desc">Qué tan seguido ocurren temporales o incendios en esa zona. Mide la frecuencia esperada de la <strong>amenaza</strong> — por eso en el sistema la sugiere la Amenaza elegida.</div>
+                </div>
+                <div class="treat-card" style="border-left:3px solid #EF4444">
+                    <div class="treat-name">Impacto</div>
+                    <div class="control-desc">Qué tanto se pierde si la casa se quema o cae por el acantilado, dado que es de madera y está al borde. Mide la gravedad de <strong>esa vulnerabilidad puntual</strong> — por eso en el sistema lo califica el analista al describir la Vulnerabilidad.</div>
+                </div>
+                <div class="treat-card" style="border-left:3px solid var(--risk-low)">
+                    <div class="treat-name">Riesgo</div>
+                    <div class="control-desc">La posibilidad real de que la casa termine destruida, resultado de combinar la amenaza con la vulnerabilidad.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+        <div class="card-header"><div class="card-title">Riesgo vs. Amenaza — por qué no son lo mismo</div></div>
+        <div class="card-body" style="font-size:13px;line-height:1.7">
+            <p>
+                Una <strong>amenaza</strong> (el fuego, un ataque de malware, un empleado que comete un error)
+                existe de forma independiente al activo: va a seguir existiendo aunque la empresa
+                no tenga nada que proteger. Una amenaza por sí sola <strong>no genera riesgo</strong>
+                si no encuentra una vulnerabilidad por dónde entrar.
+            </p>
+            <p>
+                El <strong>riesgo</strong> nace únicamente cuando esa amenaza encuentra una
+                vulnerabilidad concreta en un activo concreto. Por eso en FireFlySOC el riesgo
+                nunca se registra solo: siempre requiere un <em>Activo</em> + una <em>Amenaza</em>
+                (catálogo MAGERIT) + una <em>Vulnerabilidad</em> (con su CVE si aplica).
+            </p>
+            <div style="background:rgba(0,212,255,0.06);border:1px solid rgba(0,212,255,0.2);border-radius:8px;padding:12px;margin-top:8px">
+                <strong>Fórmula que usa la plataforma:</strong><br />
+                Riesgo = Probabilidad × Impacto, donde:
+                <ul style="margin:6px 0 0;padding-left:18px">
+                    <li><strong>Probabilidad</strong> la determina la <strong>Amenaza</strong>: cada amenaza del catálogo MAGERIT trae una probabilidad base según qué tan frecuente es ese tipo de evento (un desastre natural es poco probable; un ataque intencionado es muy probable). Se sugiere automáticamente al elegir la amenaza, y el analista puede ajustarla con criterio.</li>
+                    <li><strong>Impacto</strong> lo determina la <strong>Vulnerabilidad</strong>: como cada vulnerabilidad es específica del activo, el analista califica qué tan grave sería que <em>esa</em> debilidad puntual sea explotada en <em>ese</em> activo.</li>
+                </ul>
+                <div style="margin-top:8px;font-size:11px;color:var(--text-muted)">
+                    Así, dos riesgos con la misma amenaza pero vulnerabilidades distintas dan niveles de riesgo distintos — el riesgo nunca es igual a la amenaza sola.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header"><div class="card-title">Cómo se traduce esto en cada módulo</div></div>
+        <div class="card-body" style="font-size:13px;line-height:1.7">
+            <ul style="margin:0;padding-left:18px">
+                <li><strong>Valoración de Activos:</strong> define qué tan crítico es el activo según Confidencialidad, Integridad y Disponibilidad (CIA).</li>
+                <li><strong>Identificación de Riesgos:</strong> une el activo con una amenaza del catálogo MAGERIT y una vulnerabilidad (con CVE opcional), y calcula el nivel de riesgo (Probabilidad × Impacto).</li>
+                <li><strong>Tratamiento del Riesgo:</strong> define la estrategia (Mitigar/Transferir/Aceptar/Evitar) y el control ISO 27001 Anexo A que se aplicará, con sus fechas de inicio, resolución esperada y monitoreo.</li>
+                <li><strong>Riesgo Residual:</strong> mide cuánto se reduce el riesgo inherente después de aplicar los controles, frente al umbral de aceptación definido en Configuración.</li>
+                <li><strong>Monitoreo:</strong> da seguimiento continuo a si los controles siguen vigentes y si el riesgo residual se mantiene bajo el umbral.</li>
+            </ul>
+        </div>
+    </div>
+</div>
